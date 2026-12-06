@@ -13,7 +13,7 @@ The monolith split is published. [repository-split.md](repository-split.md) is w
 
 [Choosing the useful peaks of realism and cost](realism-cost.md) explains why we compare multiple simulation implementations and how we retain the choices that justify their resource and maintenance costs.
 
-[software-dependency-graph.md](software-dependency-graph.md) separates distributable software from live services and creative assets, and records the installed JSBSim fork.7 package.
+[software-dependency-graph.md](software-dependency-graph.md) separates distributable software from live services and creative assets, and records the installed JSBSim fork.7 package. [review-2026-11-13.md](review-2026-11-13.md) is the 13 November 2026 source review. The flight app locks JSBSim fork.21.
 
 The [resource administration reference](https://github.com/0SFS/fly/blob/main/docs/resources/README.md)
 documents the flight app end to end: main-thread execution, frame times, memory,

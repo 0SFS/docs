@@ -27,7 +27,19 @@ the working copy as well, beside theirs.
 
 Sizes as of 2026-09-25.
 
-## JSBSim (`/Users/felg/gh/Felipegalind0/jsbsim/build`, 18 GB)
+## JSBSim (`/Users/felg/gh/0sfs/jsbsim/build`)
+
+Update, 2026-11-13: the canonical checkout moved into `0sfs/jsbsim` after the
+repository transfer to `0SFS/jsbsim`. The older PR review trees, traces and
+unused WASM build attempts were compressed, verified against their originals,
+and moved to external archives. The audit and restore index are local at
+`~/gh/0sfs/build/jsbsim-relocation-2026-11-13/REVIEW.md`.
+Accepted WASM artifacts, packages, source captures and the selected build
+attempt remain local, together with the native development builds, caches,
+tools and recent `perf-wasm-exceptions` work. Retained native CMake caches still
+contain the former checkout path; reconfigure before compiling at the new path.
+The table below describes the historical September inventory, not today's
+local disk contents.
 
 | Folder | Size | For | Could go when |
 | --- | --- | --- | --- |
