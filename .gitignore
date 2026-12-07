@@ -2,3 +2,5 @@ node_modules/
 dist/
 build/
 *.tgz
+# Bug reports can contain pilot settings and visit data; keep downloaded reports local.
+/*-bug-report-*.zip
