@@ -42,6 +42,8 @@ The [local acceptance record](validation/aircraft-health-2026-10-25.md) covers h
 
 Open designs in [proposals/](proposals/). The [implementation/](proposals/implementation/) briefs are historical and listed under Archive.
 
+- [Loading terrain at flight speed](proposals/flight-streaming.html) covers camera and aircraft prediction, map memory, elevation and profiling. The [Minneapolis measurements](performance/2026-12-23/minneapolis.html) include 3D, 2D and development-server diagnostics.
+
 - [multiplayer.md](proposals/multiplayer.md) — draft, 2026-10-22, for two or more pilots in the same sky. The first mode is a serverless WebRTC flight. The flight app already has a two-pilot Host/Join milestone; a four-pilot mesh, shared weather, voice and a hosted server are later.
 - [vr.md](proposals/vr.md) — 0SFS flies in a headset from its VR tab through FOSS Earth's immersive package. Tested on an emulated headset, not yet on a real one. The `0sfs/vr` repository is still to come.
 - [github-modding.md](proposals/github-modding.md) — specification and implementation plan, 27 October 2026, for publishing aircraft, engines and stores as GitHub content.

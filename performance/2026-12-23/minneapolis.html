@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Minneapolis at Mach 0.98 — 0SFS streaming diagnostics</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #fff; --fg: #162831; --dim: #4b6471; --edge: #d5e1e7; --surface: #f3f7fa;
+      --link: #065d98; --blue: #1065ad; --teal: #087462; --gold: #9a5407; --alert: #fff5e6;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #10171d; --fg: #e3ebf1; --dim: #a6b9c6; --edge: #32404e; --surface: #17232f;
+        --link: #84c8ff; --blue: #73bfff; --teal: #61dfc3; --gold: #ffc071; --alert: #30251a;
+      }
+    }
+    * { box-sizing: border-box }
+    body { max-width: 53rem; margin: 0 auto; padding: 2rem 1.2rem 4rem; font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: var(--bg); color: var(--fg) }
+    header { border-bottom: 1px solid var(--edge); padding-bottom: 1rem }
+    h1, h2, h3 { line-height: 1.2; text-wrap: balance }
+    h1 { font-size: clamp(1.8rem,5.2vw,2.65rem); margin: .4rem 0 .75rem; letter-spacing: -.035em }
+    h2 { margin: 2.1rem 0 .8rem; font-size: 1.45rem; letter-spacing: -.02em }
+    h3 { font-size: 1.05rem; margin: 1.3rem 0 .5rem }
+    p { margin: .65rem 0 }
+    nav { display: flex; flex-wrap: wrap; gap: .2rem 1.2rem; margin-top: 1rem; font-size: .92rem }
+    a { color: var(--link); text-underline-offset: .15rem }
+    a:hover { text-decoration-thickness: 2px }
+    code, pre { font-family: ui-monospace, "SFMono-Regular", Consolas, monospace; background: var(--surface); font-size: .9em }
+    code { padding: .1em .24em; overflow-wrap: anywhere; border-radius: .3em }
+    pre { overflow-x: auto; padding: 1rem; line-height: 1.65; border-radius: 9px }
+    pre code { overflow-wrap: normal; font-size: inherit; padding: 0 }
+    .meta, figcaption, .note, footer { color: var(--dim); font-size: .9rem }
+    .meta { font-weight: 600; letter-spacing: .025em }
+    aside { margin: 1.3rem 0; padding: .8rem 1.1rem; background: var(--alert); border-left: .24rem solid var(--gold); border-radius: 0 8px 8px 0 }
+    figure { margin: 1.2rem 0; padding: 1rem; border: 1px solid var(--edge); border-radius: 10px }
+    .scroll { overflow-x: auto; margin: 1rem 0 }
+    table { width: 100%; border-collapse: collapse; font-size: .93rem; font-variant-numeric: tabular-nums }
+    th, td { padding: .5rem .6rem; text-align: left; border-bottom: 1px solid var(--edge); vertical-align: top }
+    thead th { background: var(--surface) }
+    tbody th { font-weight: 540 }
+    ul, ol { margin: .5rem 0; padding-left: 1.5rem }
+    li + li { margin-top: .48rem }
+    footer { margin-top: 2.1rem; padding-top: 1rem; border-top: 1px solid var(--edge) }
+    @media (max-width: 500px) {
+      body { padding: 1.25rem .9rem 3rem }
+      th, td { padding: .45rem .3rem }
+      table { font-size: .86rem }
+      figure { padding: .65rem }
+    }
+    table td, thead th:not(:first-child) { text-align: right }
+    table td { white-space: nowrap }
+    table tr.key { color: var(--link); font-weight: 600 }
+    .key th { font-weight: inherit }
+    svg { display: block; max-width: 100%; margin: .5rem 0 }
+    .legend { display: flex; align-items: center; gap: .8rem 1.3rem; flex-wrap: wrap; font-weight: 600; font-size: .9rem }
+    .legend span { display: flex; align-items: center; gap: .4rem; color: var(--blue) }
+    .legend span:last-child { color: var(--teal) }
+    .legend span:before { content:""; display: inline-block; width: 1.3rem; border-top: solid 3px }
+    .legend span:last-child:before { border-top-style: dashed }
+    @media (max-width: 470px) { .legend { font-size: .84rem; gap: .4rem .9rem } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="meta">0SFS · 23 December 2026 · Exploratory measurements</div>
+    <h1>Minneapolis at Mach 0.98</h1>
+    <p>In a 12-second flight, downloaded tiles accumulated faster than the renderer could prepare them. The default run ended with 783 jobs waiting for a parse slot. Most of the texture memory belonged to models outside the final selection.</p>
+    <nav aria-label="Sections"><a href="#flight">Conditions</a><a href="#latency">Latency</a><a href="#memory">Memory</a><a href="#dem">2D terrain trial</a><a href="#frame">Frame cost</a><a href="#dev">Development server</a><a href="../../proposals/flight-streaming.html">Design proposal</a></nav>
+  </header>
+
+  <aside><strong>Use these results to choose experiments.</strong> Each configuration ran once, headless. Both 3D runs used “Spawn now anyway” while one coverage check was pending. The runs do not qualify as a performance baseline or establish an improvement in what a pilot sees.</aside>
+
+  <h2 id="flight">What ran</h2>
+  <p>A local production-style build with timing probes ran in Chrome 159.0.8154.112 on a 16 GiB Apple M5. Each pass had a fresh profile, hardware WebGPU on Metal, 1280 × 720 pixels at 1×, no cross-origin isolation, Google Photorealistic 3D Tiles and a chase camera. The first pass used <code>map.focus.mode=both</code>, the second <code>view</code>. Both retained the aircraft detail anchor, aircraft loading region and a measured 32 px screen-space error target. The all-around radius setting was 10 km.</p>
+  <p>The F-35B started at 44.9778° N, 93.288° W, heading east at a requested 630 kt, 300 m above the starting ground. Both runs verified the F-35B flight model and 60 Hz physics while paused. During each pass it covered about 3.8 km, slowed from 331 to 312 m/s and descended from about 531 to 344 m in simulator altitude. These were free flights without a height hold. The two wall-clock windows covered 11.85 and 11.88 simulated seconds.</p>
+  <p><strong>Startup deserves a separate test.</strong> Both runs reported 397 of 398 tiles, one pending, minimum readiness false, known ground height, and empty download and parse waiting lists around ten seconds in. After taking the built-in override, the harness waited 1.75 seconds paused and started with idle queues. In the second run one intersecting leaf referred to unexpanded content, was unused by traversal and had no visible parent. Capture a reason for every pending leaf, including child preprocessing and in-flight work. Verify whether the <a href="https://github.com/foss-earth/engine/blob/main/src/babylon/createTilesRuntime.ts">coverage check and traversal</a> agree before changing the readiness rule.</p>
+
+  <h2 id="latency">Where the time went</h2>
+  <figure>
+    <div class="legend"><span>Default focus</span><span>View only</span></div>
+    <svg viewBox="0 0 654 251" width="100%" role="img" aria-labelledby="plotTitle plotDescription">
+      <title id="plotTitle">Downloaded jobs waiting to parse</title>
+      <desc id="plotDescription">Both queues start empty. Default peaks at 811 before ending at 783. View only peaks at 618 before ending at 408.</desc>
+      <g fill="var(--dim)" font-size="16" text-anchor="end">
+        <path d="M48 214 H633" stroke="var(--edge)"/><text x="40" y="220">0</text>
+        <path d="M48 173 H633" stroke="var(--edge)"/><text x="40" y="179">200</text>
+        <path d="M48 132 H633" stroke="var(--edge)"/><text x="40" y="138">400</text>
+        <path d="M48 91.00000000000001 H633" stroke="var(--edge)"/><text x="40" y="97.00000000000001">600</text>
+        <path d="M48 50 H633" stroke="var(--edge)"/><text x="40" y="56">800</text>
+        <path d="M48 9 H633" stroke="var(--edge)"/><text x="40" y="15">1000</text>
+      </g>
+      <g fill="var(--dim)" font-size="16" text-anchor="middle">
+        <text x="48" y="239">0 s</text>
+        <text x="194.25" y="239">3 s</text>
+        <text x="340.5" y="239">6 s</text>
+        <text x="486.75" y="239">9 s</text>
+        <text x="633" y="239">12 s</text>
+      </g>
+      <g fill="none" stroke-width="3" stroke-linejoin="round">
+        <polyline stroke="var(--blue)" points="48,214 74.3,207.8 98.7,192.7 124,176.1 147,161.5 171.8,151.1 195.2,138.4 220.6,129.7 244.9,122.6 269.3,119.1 292.7,113.3 317.6,105.8 342,103.3 366.3,98.2 390.2,93.9 415.1,86.5 439.9,77.9 464.3,71.7 488.2,64.6 512.6,56.4 537,49.6 560.8,47.7 585.2,48.8 609.1,51 633,53.5"/>
+        <polyline stroke="var(--teal)" stroke-dasharray="7 4" points="48,214 74.3,208.1 98.7,192.7 122.6,177.1 147.9,167.3 171.3,152.9 196.2,144.9 220.6,131.4 244,117.4 268.8,104.5 292.7,91.4 316.1,87.9 342,87.5 365.9,93.3 390.7,87.3 414.6,91.2 438.5,89.4 463.3,96.7 487.7,101.5 512.1,110.1 536.5,114 560.4,118.7 584.3,128.9 610.6,135.9 633,130.4"/>
+      </g>
+    </svg>
+    <figcaption>Downloaded jobs waiting for a parse slot, sampled about twice per second. The queue includes metadata as well as models. The last samples were at 12.02 and 12.03 seconds.</figcaption>
+  </figure>
+  <div class="scroll">
+  <table aria-label="Tile pipeline times in milliseconds">
+    <thead><tr><th>Stage, ms</th><th>Default<br>p50 / p95</th><th>View only<br>p50 / p95</th></tr></thead>
+    <tbody>
+      <tr><th>Waiting for download</th><td>282 / 661</td><td>15 / 130</td></tr>
+      <tr><th>Download start to body ready</th><td>163 / 326</td><td>111 / 163</td></tr>
+      <tr class="key"><th>Body ready to parse start</th><td>2,383 / 3,009</td><td>942 / 3,274</td></tr>
+      <tr><th>Parse start to model ready</th><td>40 / 120</td><td>14 / 93</td></tr>
+      <tr class="key"><th>First queued to model ready</th><td>3,026 / 3,566</td><td>1,106 / 3,565</td></tr>
+      <tr><th>Models in timing sample</th><td>757</td><td>1,560</td></tr>
+      <tr><th>Also observed in camera selection</th><td>98</td><td>448</td></tr>
+      <tr><th>Peak sampled parse wait list</th><td>811</td><td>618</td></tr>
+      <tr><th>End of run, waiting to parse</th><td>783</td><td>408</td></tr>
+      <tr><th>End of run, waiting to download</th><td>215</td><td>7</td></tr>
+      <tr><th>Google transfer, MiB</th><td>90.4</td><td>121.4</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="note">Timing includes only models first added to the download queue and reported by <code>load-model</code> in the same window. Unfinished jobs are excluded, biasing comparisons toward completions. Stage percentiles cannot be added. Network bytes are Chrome’s encoded transfer counters for completed Google requests between the two boundary readings, including metadata. All completed requests reported HTTP 200.</p>
+  <p>At 320 m/s, the default median represents roughly 970 m of travel. Even the shorter view-only median represents 354 m. Both 95th percentiles translate to about 1.14 km. The camera may already be past a tile when the renderer can use it.</p>
+  <p>The five parse slots cover worker dispatch, geometry and image preparation, main-thread object creation, upload and mesh readiness. The Google worker ran single-threaded WASM with fallback available. Neither the queue wait nor the full parse duration isolates worker CPU. The two runs also had different download times.</p>
+  <p>We observed camera selection at visibility changes and twice per second. A quick appearance may be missed. This is a weaker test than a first draw. A selected fallback parent can delay a group of ready replacements, and other models may serve ground queries, camera turns or later frames. Ten of 86 measured camera tiles exceeded the target in the final default sample, versus three of 352 with view-only focus. Neither fraction measures the area of blurry pixels. No cone-only parse starts were classified in either straight pass. The priority issue in the design warrants an isolated test.</p>
+
+  <h2 id="memory">The cache reports one byte per entry</h2>
+  <p>The Babylon adapter in <code>3d-tiles-renderer@0.4.24</code> returns <code>1</code> from <code>calculateBytesUsed</code>. At every sample, <code>cachedBytes</code> equalled the entry count. The nominal 307.2–409.6 MiB limit therefore did not constrain either pass. The <a href="https://github.com/foss-earth/renderer/blob/main/docs/performance/2026-11-06/google-tile-memory.md">earlier fixed-view study</a> explains why simply enabling the limit can block further visible downloads.</p>
+  <div class="scroll">
+  <table aria-label="Map resources from paused endpoint scans">
+    <thead><tr><th>Map resources</th><th>Default</th><th>View only</th></tr></thead>
+    <tbody>
+      <tr><th>Retained models, start → end</th><td>931 → 1,688</td><td>877 → 2,437</td></tr>
+      <tr><th>Models disposed in flight</th><td>0</td><td>0</td></tr>
+      <tr><th>Cache entries / reported bytes, end</th><td>2,918 / 2,918</td><td>3,065 / 3,065</td></tr>
+      <tr class="key"><th>Estimated GPU textures, start → end (MiB)</th><td>654 → 1,158</td><td>624 → 1,686</td></tr>
+      <tr><th>Of those, selected at end (MiB)</th><td>105</td><td>191</td></tr>
+      <tr><th>Of those, outside selection at end (MiB)</th><td>1,053</td><td>1,495</td></tr>
+      <tr><th>GPU geometry buffer capacity, end (MiB)</th><td>112.3</td><td>175.7</td></tr>
+      <tr><th>CPU geometry backing, end (MiB)</th><td>112.6</td><td>176.4</td></tr>
+      <tr><th>CPU image restoration buffers, end (MiB)</th><td>35.9</td><td>53.8</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>Two paused scans traversed the engine’s loaded Google models and deduplicated GPU buffer, internal texture and CPU backing-store identities within each category. The <a href="https://github.com/foss-earth/renderer/blob/main/src/babylon/gpuMemorySource.ts">texture estimator</a> uses dimensions, format, mip levels and samples. Traversal selection includes off-camera demand. Unselected textures are a pool to examine for reuse, dependencies and eviction. The short interval without disposals does not establish a leak or a safe amount to free.</p>
+  <p>The renderer process with the most CPU time went from 1,016 to 1,429 MiB RSS in the default pass. Chrome’s main-target heap used size went from 255 to 429 MiB. Process RSS, JavaScript heap, backing allocations and estimated GPU bytes have different boundaries and can overlap on this unified-memory machine. Do not sum them. Driver residency, allocator padding, worker memory and temporary image buffers need their own measurements.</p>
+
+  <h2 id="dem">2D imagery with elevation</h2>
+  <p>Three ten-second flights paired USGS imagery with Mapterhorn elevation. Each used the manual startup bypass. We captured 599, 599 and 600 frames respectively at a mean of 16.67 ms. These short headless runs did not reproduce the reported severe 2D lag. They cannot establish how long normal startup takes.</p>
+  <div class="scroll">
+  <table aria-label="Three 2D terrain diagnostic flights">
+    <thead><tr><th>Measurement</th><th>Original</th><th>Cache fixes</th><th>512-entry weak lookup</th></tr></thead>
+    <tbody>
+      <tr><th>Terrain work, mean ms per frame</th><td>0.059</td><td>0.051</td><td>0.085</td></tr>
+      <tr><th>Startup decodes</th><td>1,030</td><td>713</td><td>529</td></tr>
+      <tr><th>Startup decodes from retained downloads</th><td>438</td><td>85</td><td>0</td></tr>
+      <tr><th>Decoded grids reused during flight</th><td>Off</td><td>Off</td><td>582</td></tr>
+      <tr><th>Flight decodes from retained downloads</th><td>516</td><td>494</td><td>13</td></tr>
+      <tr><th>Total flight decodes</th><td>685</td><td>631</td><td>181</td></tr>
+      <tr><th>New bodies for completed flight decodes, MiB</th><td>11.9</td><td>9.8</td><td>14.4</td></tr>
+      <tr><th>Height arrays produced during flight, MiB</th><td>685</td><td>631</td><td>181</td></tr>
+      <tr><th>Retained elevation bytes, start → end, MiB</th><td>386.2 → 408.3</td><td>408.9 → 396.3</td><td>350.2 → 399.3</td></tr>
+      <tr><th>Main-target heap, start → end, MiB</th><td>1,269.6 → 1,553.1</td><td>646.2 → 830.1</td><td>616.5 → 950.9</td></tr>
+      <tr><th>Render work, mean ms per frame</th><td>3.156</td><td>3.133</td><td>5.560</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>The <a href="https://github.com/foss-earth/engine/blob/main/src/terrain/terrainLoader.ts">terrain loader</a> and <a href="https://github.com/foss-earth/engine/blob/main/src/terrain/ocean.ts">ocean path</a> changed after the original run. Queued tiles no longer consume decoded slots, and each corner stores its source’s coastal classification without holding the full neighbour in memory. A separate synthetic retention check used 64 grids, each with 512 × 512 Float32 heights, and exercised 2 × 2 corner-neighbour retention. Before the change, all 64 full grids remained. After it, no full grids remained while the required bands were still present. That check supports the intended retention behavior but does not assign the observed flight deltas to either code change.</p>
+  <p>The second run started with 623.4 MiB less reported heap and 22.7 MiB more directly counted elevation data. The latter counts distinct height arrays reachable through tile records. The former is a browser estimate affected by garbage collection and other systems. A drop in heap alone cannot establish how much terrain memory was saved.</p>
+  <p>The third capture added a 512-entry lookup using weak references. It can find a decoded grid that another tile still holds while letting the browser reclaim unused grids. It reported 132 reuses before the flight and 582 during it. Job counts here use completion time, so a download can begin in setup and finish in flight. Startup work crossed the timing boundary differently in each trial. The third run also took more render time and ended with more reported heap than the second. Keep reuse opt-in while testing longer routes.</p>
+
+  <h2 id="frame">Frame cost</h2>
+  <div class="scroll">
+  <table aria-label="Frame timing">
+    <thead><tr><th>Per frame, ms unless stated</th><th>Default</th><th>View only</th></tr></thead>
+    <tbody>
+      <tr><th>Frames</th><td>595</td><td>652</td></tr>
+      <tr class="key"><th>Frame interval, median / p95</th><td>16.7 / 33.4</td><td>16.7 / 33.3</td></tr>
+      <tr><th>Frame interval, mean</th><td>20.17</td><td>18.40</td></tr>
+      <tr><th>Render section, mean</th><td>6.50</td><td>5.09</td></tr>
+      <tr><th>Flight section, mean</th><td>4.17</td><td>2.68</td></tr>
+      <tr><th>↳ Terrain checks and sampling</th><td>3.05</td><td>1.61</td></tr>
+      <tr><th>↳ Physics</th><td>0.32</td><td>0.30</td></tr>
+      <tr><th>Map section, mean</th><td>3.20</td><td>2.32</td></tr>
+      <tr><th>↳ Google tiles</th><td>2.55</td><td>1.89</td></tr>
+      <tr><th>Timed GPU passes, mean</th><td>0.79</td><td>0.76</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>Indented times are included in their parent. The render section is main-thread elapsed time, with a default p95 of 19.7 ms. GPU timestamps cover only instrumented passes. They can overlap CPU work and omit costs such as browser compositing. Split contact updates, overlap checks and surface sampling inside <a href="https://github.com/0SFS/fly/blob/main/src/flight/createFlightSimApp.ts">flight/terrain</a> before changing physics. No battery, thermal or power measurement was taken.</p>
+
+  <h2 id="dev">Development server</h2>
+  <p>In a separate check the existing development process used about 440 MiB RSS and about 352 MiB physical footprint. System swap used was zero when sampled. Vite serves local modules and assets. During the flights the browser fetched map tiles directly from Google.</p>
+  <div class="scroll">
+  <table aria-label="Isolated watcher startup">
+    <thead><tr><th>Isolated Vite watcher</th><th>As configured</th><th>Ignore fly/build</th></tr></thead>
+    <tbody>
+      <tr><th>Entries watched</th><td>161,106</td><td>896</td></tr>
+      <tr><th>Post-GC heap growth, MiB</th><td>31.50</td><td>0.94</td></tr>
+      <tr><th>RSS growth, MiB</th><td>77.67</td><td>10.56</td></tr>
+      <tr><th>Startup CPU seconds</th><td>6.04</td><td>0.24</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>The watcher check used Vite 8.3.4’s bundled Chokidar with matching root, configuration, environment and public paths, measuring growth after garbage collection in separate Node processes. The size of the existing build tree matters. This isolates one component. The savings for a complete running Vite process are unknown. A separate middleware-mode fixture confirmed that ignoring only the absolute <code>fly/build/**</code> path kept source, public, similarly named and sibling changes observable.</p>
+
+  <footer>
+    <p>Working tree bases were fly <code>ff840b4</code>, FOSS Earth engine <code>6bf248c</code>, renderer <code>1160002</code> and app <code>ea8dce6</code>. Local edits and injected diagnostics were present. Commit hashes alone cannot reproduce this state. Network conditions, temperature and other applications were uncontrolled. A qualified comparison needs matched paths and camera input, startup without override, repeated interleaved runs, interference checks, pending jobs and visible quality.</p>
+    <a href="../../proposals/flight-streaming.html">Return to the design and next experiments</a>
+  </footer>
+</body>
+</html>
